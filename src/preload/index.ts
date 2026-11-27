@@ -25,10 +25,11 @@ const api = {
   notify: (title: string, body: string): Promise<void> => ipcRenderer.invoke('app:notify', title, body),
   exportWorkspace: (data: string): Promise<string | null> => ipcRenderer.invoke('workspace:export', data),
   importWorkspace: (): Promise<string | null> => ipcRenderer.invoke('workspace:import'),
+  saveText: (name: string, content: string): Promise<string | null> => ipcRenderer.invoke('file:saveText', name, content),
+  saveImage: (name: string, dataUrl: string): Promise<string | null> => ipcRenderer.invoke('file:saveImage', name, dataUrl),
   openExternal: (url: string): Promise<void> => ipcRenderer.invoke('app:openExternal', url),
   platform: process.platform as 'win32' | 'darwin' | 'linux',
   version: process.env.npm_package_version ?? '1.0.0',
 }
 
 contextBridge.exposeInMainWorld('axiom', api)
-
