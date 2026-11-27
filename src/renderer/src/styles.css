@@ -380,3 +380,25 @@ kbd { background: #1a2436; border: 1px solid #2b3a54; border-radius: 3px; paddin
 .export-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .export-actions button { padding: 10px; background: #121b2b; border: 1px solid var(--border); color: var(--text); font-size: 11px; text-align: left; }
 .export-actions button:hover { border-color: var(--accent); }
+
+/* ----------------------------- Pine scripts --------------------------- */
+.pine-workspace { display: grid; grid-template-columns: 300px 1fr; gap: 18px; min-height: 480px; }
+.pine-list { display: flex; flex-direction: column; gap: 6px; border-right: 1px solid var(--border-soft); padding-right: 14px; }
+.pine-new, .pine-examples button { background: #12203a; border: 1px solid var(--border); color: var(--accent); padding: 7px 10px; font-size: 10px; }
+.pine-item { display: flex; align-items: center; gap: 6px; padding: 8px; background: #0a101b; border: 1px solid var(--border-soft); cursor: pointer; }
+.pine-item.active { border-color: var(--accent); }
+.pine-item > div { flex: 1; min-width: 0; }
+.pine-item b { display: block; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pine-item small { color: var(--muted-2); font-size: 9px; }
+.pine-item button { background: #111a2b; border: 1px solid var(--border); color: var(--muted); font-size: 9px; padding: 4px 6px; }
+.pine-item button.on, .pine-editor-row button.on { color: var(--up); border-color: var(--up); }
+.pine-item .pine-delete { color: var(--down); }
+.pine-editor { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pine-editor-row { display: flex; gap: 6px; }
+.pine-editor-row input { flex: 1; background: #0a101b; border: 1px solid var(--border); border-radius: 3px; padding: 6px 8px; outline: none; font-size: 11px; }
+.pine-editor-row button { background: #12203a; border: 1px solid var(--border); color: var(--text); padding: 6px 10px; font-size: 10px; }
+.pine-editor textarea { flex: 1; min-height: 300px; resize: vertical; background: #070c15; border: 1px solid var(--border); border-radius: 3px; padding: 10px; color: #a5f3fc; font-family: var(--mono); font-size: 11px; line-height: 1.55; outline: none; }
+.pine-editor textarea:focus { border-color: var(--accent); }
+.pine-check { font-size: 10px; color: var(--muted); line-height: 1.5; padding: 7px 9px; background: #0a101b; border-left: 2px solid var(--up); }
+.pine-check.bad { color: var(--down); border-left-color: var(--down); }
+.pine-examples { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 10px; color: var(--muted); }

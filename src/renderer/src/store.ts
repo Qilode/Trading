@@ -1,8 +1,9 @@
 import { create } from 'zustand'
-import type { Alert, Candle, FeedEvent, Instrument, JournalEntry, OrderBook, Ticker, Trade, VenueId, Drawing } from '../../shared/types'
+import type { Alert, Candle, Drawing, FeedEvent, Instrument, JournalEntry, OrderBook, PineScript, Ticker, Trade, VenueId } from '../../shared/types'
 import { availableTimeframes } from '../../shared/timeframes'
 import { uid } from './lib/format'
 import { DEFAULT_SCRIPT, INDICATOR_TYPES, isOscillator, type IndicatorConfig, type IndicatorType } from './lib/indicators'
+import { PINE_EXAMPLES } from './lib/pine'
 
 const STORAGE_KEY = 'axiom.workspace.v2'
 
@@ -48,6 +49,8 @@ export interface AppState {
   journal: JournalEntry[]
   indicators: IndicatorConfig[]
   drawings: Drawing[]
+  pineScripts: PineScript[]
+  activePine: string[]
   panels: Record<string, boolean>
   accent: string
   script: string
@@ -84,6 +87,9 @@ export interface AppState {
   setScript: (script: string) => void
   addDrawing: (d: Drawing) => void
   clearDrawings: () => void
+  savePine: (id: string | null, name: string, code: string) => string
+  deletePine: (id: string) => void
+  togglePine: (id: string) => void
   setReplay: (patch: Partial<AppState['replay']>) => void
   toast: (text: string, kind?: Toast['kind']) => void
   dismissToast: (id: string) => void
@@ -127,7 +133,7 @@ const defaults: AppState = {
     { id: uid(), type: 'EMA', period: 21, color: INDICATOR_COLORS[0], pane: 0, enabled: true },
     { id: uid(), type: 'VWAP', period: 20, color: INDICATOR_COLORS[2], pane: 0, enabled: true },
   ],
-  drawings: [],
+  drawings: [], pineScripts: [], activePine: [],
   panels: { watchlist: true, orderbook: true, tape: true, footprint: true, profile: false, journal: false, scripts: false, alerts: false },
   accent: '#22d3ee',
   script: DEFAULT_SCRIPT,
@@ -141,7 +147,9 @@ const defaults: AppState = {
   togglePanel: () => {}, addWatchlist: () => {}, removeWatchlist: () => {},
   addAlert: () => {}, removeAlert: () => {}, addJournal: () => {}, removeJournal: () => {},
   addIndicator: () => {}, removeIndicator: () => {}, toggleIndicator: () => {}, updateIndicator: () => {},
-  setScript: () => {}, addDrawing: () => {}, clearDrawings: () => {}, setReplay: () => {},
+  setScript: () => {}, addDrawing: () => {}, clearDrawings: () => {},
+  savePine: () => '', deletePine: () => {}, togglePine: () => {},
+  setReplay: () => {},
   toast: () => {}, dismissToast: () => {}, setPalette: () => {},  setSettings: () => {}, setTools: () => {},
   exportWorkspace: async () => {}, importWorkspace: async () => {},
 }
@@ -156,6 +164,14 @@ export const useStore = create<AppState>((set, get) => ({
   init: async () => {
     if (feedStarted) return
     feedStarted = true
+    if (!get().pineScripts.length) {
+      const now = Date.now()
+      set({
+        pineScripts: Object.entries(PINE_EXAMPLES).map(([name, code], i) => ({
+          id: `example-${i}`, name, code, createdAt: now, updatedAt: now,
+        })),
+      })
+    }
     window.axiom.onFeed((event: FeedEvent) => {
       switch (event.type) {
         case 'status':
@@ -322,6 +338,29 @@ export const useStore = create<AppState>((set, get) => ({
 
   addDrawing: (d) => set((s) => ({ drawings: [...s.drawings, d].slice(-100) })),
   clearDrawings: () => set({ drawings: [] }),
+  savePine: (id, name, code) => {
+    const existing = id ? get().pineScripts.find((p) => p.id === id) : null
+    const scriptId = existing?.id ?? uid()
+    const now = Date.now()
+    const script: PineScript = {
+      id: scriptId, name: name.trim() || 'Untitled Pine', code,
+      createdAt: existing?.createdAt ?? now, updatedAt: now,
+    }
+    set((s) => ({
+      pineScripts: existing
+        ? s.pineScripts.map((p) => p.id === scriptId ? script : p)
+        : [...s.pineScripts, script],
+    }))
+    get().toast(`Saved "${script.name}" locally`, 'success')
+    return scriptId
+  },
+  deletePine: (id) => set((s) => ({
+    pineScripts: s.pineScripts.filter((p) => p.id !== id),
+    activePine: s.activePine.filter((x) => x !== id),
+  })),
+  togglePine: (id) => set((s) => ({
+    activePine: s.activePine.includes(id) ? s.activePine.filter((x) => x !== id) : [...s.activePine, id],
+  })),
   setReplay: (patch) => set((s) => ({ replay: { ...s.replay, ...patch } })),
   toast: (text, kind = 'info') => set((s) => ({ toasts: [...s.toasts, { id: uid(), text, kind }].slice(-5) })),
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
@@ -334,6 +373,7 @@ export const useStore = create<AppState>((set, get) => ({
     const data = JSON.stringify({
       version: 1, instrument: s.instrument, timeframe: s.timeframe, watchlist: s.watchlist,
       alerts: s.alerts, journal: s.journal, indicators: s.indicators, drawings: s.drawings,
+      pineScripts: s.pineScripts, activePine: s.activePine,
       panels: s.panels, accent: s.accent, script: s.script, precision: s.precision,
     }, null, 2)
     const path = await window.axiom.exportWorkspace(data)
@@ -350,7 +390,8 @@ export const useStore = create<AppState>((set, get) => ({
         watchlist: data.watchlist ?? get().watchlist,
         alerts: data.alerts ?? [], journal: data.journal ?? [],
         indicators: data.indicators ?? defaults.indicators,
-        drawings: data.drawings ?? [], panels: { ...defaults.panels, ...(data.panels ?? {}) },
+        drawings: data.drawings ?? [], pineScripts: data.pineScripts ?? [], activePine: data.activePine ?? [],
+        panels: { ...defaults.panels, ...(data.panels ?? {}) },
         accent: data.accent ?? defaults.accent, script: data.script ?? DEFAULT_SCRIPT,
         precision: data.precision ?? 2,
       })
@@ -368,7 +409,8 @@ useStore.subscribe((s) => {
     const data: Partial<AppState> = {
       venue: s.venue, symbol: s.symbol, instrument: s.instrument, timeframe: s.timeframe,
       watchlist: s.watchlist, alerts: s.alerts, journal: s.journal, indicators: s.indicators,
-      drawings: s.drawings, panels: s.panels, accent: s.accent, script: s.script, precision: s.precision,
+      drawings: s.drawings, pineScripts: s.pineScripts, activePine: s.activePine,
+      panels: s.panels, accent: s.accent, script: s.script, precision: s.precision,
     }
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)) } catch { /* storage full or unavailable */ }
   }, 600)
