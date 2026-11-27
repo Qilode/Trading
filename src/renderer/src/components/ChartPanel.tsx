@@ -7,6 +7,7 @@ import type { Candle, Drawing } from '../../../shared/types'
 import { availableTimeframes, tfInfo } from '../../../shared/timeframes'
 import { useStore } from '../store'
 import { computeIndicators, type IndicatorLine } from '../lib/indicators'
+import { runPine } from '../lib/pine'
 import { fmtCompact, fmtPrice, uid } from '../lib/format'
 
 type BarData = { time: UTCTimestamp; open: number; high: number; low: number; close: number; volume: number }
@@ -34,6 +35,8 @@ export function ChartPanel() {
   const timeframe = useStore((s) => s.timeframe)
   const chartType = useStore((s) => s.chartType)
   const indicators = useStore((s) => s.indicators)
+  const pineScripts = useStore((s) => s.pineScripts)
+  const activePine = useStore((s) => s.activePine)
   const precision = useStore((s) => s.precision)
   const tool = useStore((s) => s.tool)
   const drawings = useStore((s) => s.drawings)
@@ -47,6 +50,27 @@ export function ChartPanel() {
   )
 
   const indicatorLines = useMemo(() => computeIndicators(displayCandles, indicators), [displayCandles, indicators])
+
+  const pineLines = useMemo<IndicatorLine[]>(() => {
+    const studyPanes = new Set(indicatorLines.filter((l) => l.pane > 0).map((l) => l.pane)).size
+    const lines: IndicatorLine[] = []
+    activePine.forEach((id, idx) => {
+      const script = pineScripts.find((p) => p.id === id)
+      if (!script) return
+      const result = runPine(script.code, displayCandles)
+      result.plots.forEach((plot, pi) => lines.push({
+        key: `pine-${id}-${pi}`,
+        label: `${script.name} · ${plot.title}`,
+        pane: plot.overlay ? 0 : 1 + studyPanes + idx,
+        kind: 'line',
+        color: plot.color,
+        data: plot.data,
+      }))
+    })
+    return lines
+  }, [activePine, pineScripts, displayCandles, indicatorLines])
+
+  const allLines = useMemo(() => [...indicatorLines, ...pineLines], [indicatorLines, pineLines])
 
   useEffect(() => {
     const host = hostRef.current
@@ -177,7 +201,7 @@ export function ChartPanel() {
     const timer = setTimeout(() => {
       try {
         const wanted = new Set<string>()
-        for (const line of indicatorLines) {
+        for (const line of allLines) {
           wanted.add(line.key)
           let series = indicatorSeries.current.get(line.key)
           if (!series) {
@@ -205,7 +229,7 @@ export function ChartPanel() {
       } catch { /* a bad indicator must not break the chart */ }
     }, 120)
     return () => clearTimeout(timer)
-  }, [indicatorLines])
+  }, [allLines])
 
   useEffect(() => {
     try { chartRef.current?.applyOptions({ localization: { priceFormatter: (p: number) => p.toFixed(precision) } }) } catch { /* ignore */ }

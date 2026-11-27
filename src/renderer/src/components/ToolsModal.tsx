@@ -1,13 +1,14 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { X } from 'lucide-react'
 import { useStore } from '../store'
 import { fmtDateTime, fmtPct, fmtPrice } from '../lib/format'
+import { PINE_EXAMPLES, runPine } from '../lib/pine'
 
-type Tab = 'risk' | 'pivots' | 'fib' | 'scanner' | 'tester' | 'performance' | 'export'
+type Tab = 'risk' | 'pivots' | 'fib' | 'scanner' | 'tester' | 'performance' | 'pine' | 'export'
 const TABS: { id: Tab; label: string }[] = [
   { id: 'risk', label: 'Risk / Size' }, { id: 'pivots', label: 'Pivot Points' }, { id: 'fib', label: 'Fibonacci' },
   { id: 'scanner', label: 'Scanner' }, { id: 'tester', label: 'Strategy Tester' },
-  { id: 'performance', label: 'Performance' }, { id: 'export', label: 'Export' },
+  { id: 'performance', label: 'Performance' }, { id: 'pine', label: 'Pine Scripts' }, { id: 'export', label: 'Export' },
 ]
 
 function ema(values: number[], period: number): number[] {
@@ -53,6 +54,7 @@ export function ToolsModal() {
           {tab === 'scanner' && <ScannerTab />}
           {tab === 'tester' && <TesterTab />}
           {tab === 'performance' && <PerformanceTab />}
+          {tab === 'pine' && <PineTab />}
           {tab === 'export' && <ExportTab />}
         </div>
       </div>
@@ -260,6 +262,84 @@ function PerformanceTab() {
         <div className="tools-stat"><span>Avg loss</span><b className="down">{fmtPrice(losses.length ? -grossLoss / losses.length : 0, 2)}</b></div>
       </div>
       <Sparkline values={equity.length ? equity : [0, 0]} color={net >= 0 ? '#26d0a4' : '#f2555a'} />
+    </div>
+  )
+}
+
+function PineTab() {
+  const scripts = useStore((s) => s.pineScripts)
+  const active = useStore((s) => s.activePine)
+  const savePine = useStore((s) => s.savePine)
+  const deletePine = useStore((s) => s.deletePine)
+  const togglePine = useStore((s) => s.togglePine)
+  const candles = useStore((s) => s.candles)
+  const toast = useStore((s) => s.toast)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [name, setName] = useState('')
+  const [code, setCode] = useState('')
+  const [check, setCheck] = useState('')
+
+  const selected = scripts.find((p) => p.id === selectedId && p.id !== '__new__')
+  useEffect(() => {
+    if (!selectedId && scripts.length) setSelectedId(scripts[0].id)
+  }, [scripts.length, selectedId])
+  useEffect(() => {
+    if (selected) { setName(selected.name); setCode(selected.code) }
+    else if (!selectedId) { setName(''); setCode('') }
+    setCheck('')
+  }, [selected?.id])
+
+  const newScript = () => {
+    setSelectedId('__new__')
+    setName('My Pine Indicator')
+    setCode(PINE_EXAMPLES['EMA Trend'])
+    setCheck('')
+  }
+  const doSave = () => {
+    if (!code.trim()) { toast('Paste or write a script first', 'error'); return }
+    const id = savePine(selected?.id ?? null, name, code)
+    setSelectedId(id)
+  }
+  const doCheck = () => {
+    const result = runPine(code, candles)
+    setCheck(result.error
+      ? `ERROR: ${result.error}`
+      : `OK · ${result.plots.length} plot(s) · ${result.plots.reduce((a, p) => a + p.data.length, 0)} points · ${result.overlay ? 'price pane' : 'own pane'}`)
+  }
+
+  return (
+    <div className="pine-workspace">
+      <div className="pine-list">
+        <h3>SAVED SCRIPTS</h3>
+        <button className="pine-new" onClick={newScript}>+ New script</button>
+        {scripts.map((p) => (
+          <div key={p.id} className={`pine-item ${selected?.id === p.id ? 'active' : ''}`} onClick={() => setSelectedId(p.id)}>
+            <div><b>{p.name}</b><small>{p.code.split('\n').length} lines · {new Date(p.updatedAt).toLocaleDateString()}</small></div>
+            <button title={active.includes(p.id) ? 'Remove from chart' : 'Add to chart'} className={active.includes(p.id) ? 'on' : ''} onClick={(e) => { e.stopPropagation(); togglePine(p.id) }}>
+              {active.includes(p.id) ? 'CHARTED' : 'ADD'}
+            </button>
+            <button title="Delete script" className="pine-delete" onClick={(e) => { e.stopPropagation(); deletePine(p.id); if (selectedId === p.id) setSelectedId(null) }}>×</button>
+          </div>
+        ))}
+        {!scripts.length && <div className="tools-empty">No saved scripts yet.</div>}
+      </div>
+      <div className="pine-editor">
+        <h3>EDITOR · Pine v5 subset</h3>
+        <div className="pine-editor-row">
+          <input value={name} placeholder="Indicator name" onChange={(e) => setName(e.target.value)} />
+          <button onClick={doSave}>Save</button>
+          <button onClick={doCheck}>Check script</button>
+          <button className={selected && active.includes(selected.id) ? 'on' : ''} disabled={!selected} onClick={() => selected && togglePine(selected.id)}>
+            {selected && active.includes(selected.id) ? 'Remove from chart' : 'Add to chart'}
+          </button>
+        </div>
+        <textarea spellCheck={false} value={code} onChange={(e) => setCode(e.target.value)} placeholder={'indicator("My Study", overlay=true)\nplot(ta.ema(close, 21))'} />
+        <div className={`pine-check ${check.startsWith('ERROR') ? 'bad' : ''}`}>{check || 'Supported: indicator(), plot(), hline(), ta.sma/ema/wma/rsi/atr/highest/lowest/crossover/crossunder/change/roc/stdev/vwap, math.*, color.*, input(). Variables use let-style declarations.'}</div>
+        <div className="pine-examples">
+          <span>Load example:</span>
+          {Object.keys(PINE_EXAMPLES).map((k) => <button key={k} onClick={() => { setSelectedId('__new__'); setName(k); setCode(PINE_EXAMPLES[k as keyof typeof PINE_EXAMPLES]); setCheck('') }}>{k}</button>)}
+        </div>
+      </div>
     </div>
   )
 }
