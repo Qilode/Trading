@@ -110,9 +110,11 @@ export interface JournalEntry {
   createdAt: number
 }
 
+export type DrawingType = 'trend' | 'hline' | 'vline' | 'ray' | 'arrow' | 'fib' | 'rect' | 'measure' | 'text'
+
 export interface Drawing {
   id: string
-  type: 'trend' | 'hline' | 'fib' | 'rect' | 'ray'
+  type: DrawingType
   points: { time: number; price: number }[]
   color: string
   label?: string
