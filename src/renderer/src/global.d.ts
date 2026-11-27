@@ -24,6 +24,8 @@ declare global {
       notify: (title: string, body: string) => Promise<void>
       exportWorkspace: (data: string) => Promise<string | null>
       importWorkspace: () => Promise<string | null>
+      saveText: (name: string, content: string) => Promise<string | null>
+      saveImage: (name: string, dataUrl: string) => Promise<string | null>
       openExternal: (url: string) => Promise<void>
       platform: 'win32' | 'darwin' | 'linux'
       version: string
