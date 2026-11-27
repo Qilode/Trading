@@ -112,6 +112,14 @@ export interface JournalEntry {
 
 export type DrawingType = 'trend' | 'hline' | 'vline' | 'ray' | 'arrow' | 'fib' | 'rect' | 'measure' | 'text'
 
+export interface PineScript {
+  id: string
+  name: string
+  code: string
+  createdAt: number
+  updatedAt: number
+}
+
 export interface Drawing {
   id: string
   type: DrawingType
