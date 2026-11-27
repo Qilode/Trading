@@ -4,7 +4,7 @@ import {
   createChart, type IChartApi, type ISeriesApi, type UTCTimestamp,
 } from 'lightweight-charts'
 import type { Candle, Drawing } from '../../../shared/types'
-import { availableTimeframes } from '../../../shared/timeframes'
+import { availableTimeframes, tfInfo } from '../../../shared/timeframes'
 import { useStore } from '../store'
 import { computeIndicators, type IndicatorLine } from '../lib/indicators'
 import { fmtCompact, fmtPrice, uid } from '../lib/format'
@@ -259,10 +259,11 @@ export function ChartPanel() {
     const start = conversions.current.toTime(draft.x)
     const startPrice = conversions.current.toPrice(draft.y)
     if (time && price && start && startPrice) {
+      const label = tool === 'text' ? (window.prompt('Drawing label', 'Note') ?? 'Note') : undefined
       const d: Drawing = {
-        id: uid(), type: tool === 'cursor' ? 'hline' : tool,
+        id: uid(), type: (tool === 'cursor' ? 'hline' : tool) as Drawing['type'],
         points: [{ time: start, price: startPrice }, { time, price }],
-        color: '#f5a524',
+        color: '#f5a524', label,
       }
       addDrawing(d)
       useStore.getState().setTool('cursor')
@@ -276,6 +277,16 @@ export function ChartPanel() {
       const a = conversions.current.toXY(d.points[0].time, d.points[0].price)
       if (!a) return null
       return <g key={d.id}><line x1={0} x2="100%" y1={a.y} y2={a.y} stroke={color} strokeWidth={1} strokeDasharray="4 3" /><text x={6} y={a.y - 5} fill={color} fontSize={10}>{fmtPrice(d.points[0].price, precision)}</text></g>
+    }
+    if (d.type === 'vline') {
+      const a = conversions.current.toXY(d.points[0].time, d.points[0].price)
+      if (!a) return null
+      return <g key={d.id}><line x1={a.x} x2={a.x} y1={0} y2="100%" stroke={color} strokeWidth={1} strokeDasharray="4 3" /><text x={a.x + 4} y={14} fill={color} fontSize={9}>{new Date(d.points[0].time * 1000).toISOString().slice(5, 16).replace('T', ' ')}</text></g>
+    }
+    if (d.type === 'text') {
+      const a = conversions.current.toXY(d.points[0].time, d.points[0].price)
+      if (!a) return null
+      return <g key={d.id}><circle cx={a.x} cy={a.y} r={2.5} fill={color} /><text x={a.x + 6} y={a.y - 6} fill={color} fontSize={11} fontWeight={600}>{d.label ?? 'Note'}</text></g>
     }
     if (d.points.length < 2) return null
     const a = conversions.current.toXY(d.points[0].time, d.points[0].price)
@@ -291,6 +302,31 @@ export function ChartPanel() {
         const y = a.y + (b.y - a.y) * l
         return <g key={l}><line x1={Math.min(a.x, b.x)} x2={Math.max(a.x, b.x) + 60} y1={y} y2={y} stroke={color} strokeOpacity={0.7} strokeWidth={1} /><text x={Math.max(a.x, b.x) + 4} y={y - 3} fill={color} fontSize={9}>{(l * 100).toFixed(1)}%</text></g>
       })}</g>
+    }
+    if (d.type === 'measure') {
+      const delta = d.points[1].price - d.points[0].price
+      const pct = d.points[0].price ? (delta / d.points[0].price) * 100 : 0
+      const bars = Math.round((d.points[1].time - d.points[0].time) / tfInfo(timeframe).seconds)
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2
+      return <g key={d.id}>
+        <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={color} strokeWidth={1} strokeDasharray="5 3" />
+        <circle cx={a.x} cy={a.y} r={3} fill={color} /><circle cx={b.x} cy={b.y} r={3} fill={color} />
+        <rect x={mx - 62} y={my - 30} width={124} height={24} rx={3} fill="#0b1220" stroke={color} />
+        <text x={mx} y={my - 14} fill={color} fontSize={10} textAnchor="middle">{`${delta >= 0 ? '+' : ''}${fmtPrice(delta, precision)} (${pct.toFixed(2)}%) · ${bars} bars`}</text>
+      </g>
+    }
+    if (d.type === 'ray') {
+      const dx = b.x - a.x, dy = b.y - a.y
+      const endX = hostRef.current?.clientWidth ?? 1000
+      const t = dx !== 0 ? (endX - a.x) / dx : 6
+      return <g key={d.id}><line x1={a.x} y1={a.y} x2={a.x + dx * t} y2={a.y + dy * t} stroke={color} strokeWidth={1.5} /><circle cx={a.x} cy={a.y} r={3} fill={color} /></g>
+    }
+    if (d.type === 'arrow') {
+      const angle = Math.atan2(b.y - a.y, b.x - a.x)
+      const head = 9
+      const p1 = `${b.x - head * Math.cos(angle - 0.5)},${b.y - head * Math.sin(angle - 0.5)}`
+      const p2 = `${b.x - head * Math.cos(angle + 0.5)},${b.y - head * Math.sin(angle + 0.5)}`
+      return <g key={d.id}><line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={color} strokeWidth={1.5} /><polygon points={`${b.x},${b.y} ${p1} ${p2}`} fill={color} /></g>
     }
     return <g key={d.id}><line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={color} strokeWidth={1.5} /><circle cx={a.x} cy={a.y} r={3} fill={color} /><circle cx={b.x} cy={b.y} r={3} fill={color} /></g>
   }
@@ -311,9 +347,9 @@ export function ChartPanel() {
         </select>
         <div className="toolbar-spacer" />
         <div className="chart-tools">
-          {(['cursor', 'trend', 'hline', 'fib', 'rect'] as const).map((t) => (
+          {(['cursor', 'trend', 'hline', 'vline', 'ray', 'arrow', 'fib', 'rect', 'measure', 'text'] as const).map((t) => (
             <button key={t} title={t} className={`tool-btn ${tool === t ? 'active' : ''}`} onClick={() => useStore.getState().setTool(t)}>
-              {t === 'cursor' ? '↖' : t === 'trend' ? '╱' : t === 'hline' ? '—' : t === 'fib' ? '≡' : '▭'}
+              {t === 'cursor' ? '↖' : t === 'trend' ? '╱' : t === 'hline' ? '—' : t === 'vline' ? '│' : t === 'ray' ? '➚' : t === 'arrow' ? '➤' : t === 'fib' ? '≡' : t === 'rect' ? '▭' : t === 'measure' ? '⤢' : 'T'}
             </button>
           ))}
           <button className="tool-btn" title="Clear drawings" onClick={() => useStore.getState().clearDrawings()}>⌫</button>

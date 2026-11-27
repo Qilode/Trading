@@ -36,6 +36,7 @@ export function CommandPalette() {
       { id: 'export', label: 'Export workspace', hint: 'Save layout, alerts and journal to JSON', run: () => void s.exportWorkspace() },
       { id: 'import', label: 'Import workspace', hint: 'Restore a saved workspace', run: () => void s.importWorkspace() },
       { id: 'settings', label: 'Open settings', hint: 'Appearance, panels and data sources', run: () => s.setSettings(true) },
+      { id: 'tools', label: 'Open trading toolkit', hint: 'Risk, pivots, fib, scanner, tester, performance, export', run: () => s.setTools(true) },
       { id: 'watchlist', label: 'Add focused symbol to watchlist', hint: 'Current instrument', run: () => s.addWatchlist(s.instrument) },
       ...(['candles', 'line', 'area', 'bars', 'hollow'] as const).map((c) => ({
         id: `chart-${c}`, label: `Chart type: ${c}`, hint: 'Switch price rendering', run: () => s.setChartType(c),

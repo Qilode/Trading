@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Activity, Bell, BookOpen, Code2, Download, PanelLeft, PanelRight, Search, Settings2, Upload, Wifi } from 'lucide-react'
+import { Activity, Bell, BookOpen, Code2, Download, PanelLeft, PanelRight, Search, Settings2, Upload, Wifi, Wrench } from 'lucide-react'
 import { useStore } from '../store'
 import { fmtClock, fmtPct, fmtPrice } from '../lib/format'
 
@@ -12,6 +12,7 @@ export function TopBar() {
   const togglePanel = useStore((s) => s.togglePanel)
   const setPalette = useStore((s) => s.setPalette)
   const setSettings = useStore((s) => s.setSettings)
+  const setTools = useStore((s) => s.setTools)
   const exportWorkspace = useStore((s) => s.exportWorkspace)
   const importWorkspace = useStore((s) => s.importWorkspace)
   const [now, setNow] = useState(Date.now() / 1000)
@@ -64,6 +65,7 @@ export function TopBar() {
       <div className="top-actions">
         <button title="Import workspace" onClick={() => void importWorkspace()}><Upload size={15} /></button>
         <button title="Export workspace" onClick={() => void exportWorkspace()}><Download size={15} /></button>
+        <button title="Trading toolkit (Ctrl+T)" onClick={() => setTools(true)}><Wrench size={15} /></button>
         <button title="Settings" onClick={() => setSettings(true)}><Settings2 size={15} /></button>
       </div>
 
