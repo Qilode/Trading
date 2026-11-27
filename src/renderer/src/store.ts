@@ -52,7 +52,8 @@ export interface AppState {
   accent: string
   script: string
   precision: number
-  tool: 'cursor' | 'trend' | 'hline' | 'fib' | 'rect' | 'ray'
+  tool: 'cursor' | 'trend' | 'hline' | 'vline' | 'ray' | 'arrow' | 'fib' | 'rect' | 'measure' | 'text'
+  toolsOpen: boolean
   replay: { active: boolean; playing: boolean; index: number; speed: number }
   toasts: Toast[]
   loading: boolean
@@ -88,6 +89,7 @@ export interface AppState {
   dismissToast: (id: string) => void
   setPalette: (open: boolean, mode?: 'select' | 'watchlist') => void
   setSettings: (open: boolean) => void
+  setTools: (open: boolean) => void
   exportWorkspace: () => Promise<void>
   importWorkspace: () => Promise<void>
 }
@@ -130,7 +132,7 @@ const defaults: AppState = {
   accent: '#22d3ee',
   script: DEFAULT_SCRIPT,
   precision: 2,
-  tool: 'cursor',
+  tool: 'cursor', toolsOpen: false,
   replay: { active: false, playing: false, index: 0, speed: 1 },
   toasts: [], loading: true, error: null,
   paletteOpen: false, paletteMode: 'select', settingsOpen: false, chartType: 'candles',
@@ -140,7 +142,7 @@ const defaults: AppState = {
   addAlert: () => {}, removeAlert: () => {}, addJournal: () => {}, removeJournal: () => {},
   addIndicator: () => {}, removeIndicator: () => {}, toggleIndicator: () => {}, updateIndicator: () => {},
   setScript: () => {}, addDrawing: () => {}, clearDrawings: () => {}, setReplay: () => {},
-  toast: () => {}, dismissToast: () => {}, setPalette: () => {}, setSettings: () => {},
+  toast: () => {}, dismissToast: () => {}, setPalette: () => {},  setSettings: () => {}, setTools: () => {},
   exportWorkspace: async () => {}, importWorkspace: async () => {},
 }
 
@@ -325,6 +327,7 @@ export const useStore = create<AppState>((set, get) => ({
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
   setPalette: (paletteOpen, mode = 'select') => set({ paletteOpen, paletteMode: mode }),
   setSettings: (settingsOpen) => set({ settingsOpen }),
+  setTools: (toolsOpen) => set({ toolsOpen }),
 
   exportWorkspace: async () => {
     const s = get()
