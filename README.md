@@ -8,9 +8,10 @@ Built with Electron + React + TypeScript + TradingView Lightweight Charts.
 
 | Area | Features |
 | --- | --- |
-| Charts | Candles, hollow candles, bars, line, area; 27 timeframes from **1 second to 1 month**; overlays (EMA, SMA, VWAP, Bollinger, custom script); separate study panes (RSI, MACD, ATR) with automatic price-pane weighting; trendline, horizontal, Fibonacci, rectangle drawing tools; crosshair OHLC legend |
+| Charts | Candles, hollow candles, bars, line, area; 27 timeframes from **1 second to 1 month**; **26 indicators** (EMA/SMA/WMA/DEMA/TEMA/Hull, VWAP, BB, Donchian, Keltner, Supertrend, Ichimoku, PSAR, RSI, MACD, Stoch, StochRSI, CCI, ADX, Williams %R, Momentum, ROC, OBV, CMF, ATR, custom scripts); drawing tools: trendline, horizontal, vertical, ray, arrow, Fibonacci, rectangle, measure, text |
 | Order flow | Live time & sales tape, cumulative volume delta, buy/sell share, footprint ladder by price level, L2 order book with imbalance meter, volume profile with POC and 68% value area |
-| Workflow | Market replay with play/pause/step/speed, price alerts with native desktop notifications, trade journal with P&L, command palette (`Ctrl/Cmd+K`), export/import workspace JSON |
+| Workflow | Market replay with play/pause/step/speed, price alerts with native desktop notifications, trade journal with P&L, command palette (`Ctrl/Cmd+K`), workspace export/import |
+| Toolkit (`Ctrl+T`) | Position-size & risk calculator, classic/Fibonacci pivot points, Fibonacci retracement calculator, watchlist scanner, EMA-crossover strategy tester, journal performance analytics, candle CSV and chart PNG export |
 | Markets | Crypto, stocks, ETFs, forex, indices, futures, commodities and spot metals (XAU/USD, XAG/USD), searched across every connected venue |
 | Privacy | Credentials optionally encrypted with the OS keychain; no server component; no order endpoints anywhere in the app |
 

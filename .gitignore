@@ -3,6 +3,7 @@ dist/
 out/
 *.log
 capture*.png
+mac-artifact/
 .DS_Store
 .vscode/
 *.local
