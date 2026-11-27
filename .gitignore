@@ -1,0 +1,8 @@
+node_modules/
+dist/
+out/
+*.log
+capture*.png
+.DS_Store
+.vscode/
+*.local

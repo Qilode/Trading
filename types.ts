@@ -1,0 +1,119 @@
+export type VenueId = 'coinbase' | 'kraken' | 'yahoo' | 'local' | 'oanda' | 'metals'
+
+export type AssetClass =
+  | 'crypto'
+  | 'stock'
+  | 'etf'
+  | 'forex'
+  | 'index'
+  | 'futures'
+  | 'commodity'
+  | 'bond'
+  | 'other'
+
+export interface Instrument {
+  symbol: string
+  name: string
+  venue: VenueId
+  assetClass: AssetClass
+  exchange?: string
+  precision?: number
+  tickSize?: number
+}
+
+export interface Candle {
+  time: number // unix seconds, UTC
+  open: number
+  high: number
+  low: number
+  close: number
+  volume: number
+}
+
+export interface Trade {
+  id: string | number
+  price: number
+  size: number
+  side: 'buy' | 'sell'
+  time: number // unix seconds
+}
+
+export interface BookLevel {
+  price: number
+  size: number
+  orders: number
+}
+
+export interface OrderBook {
+  bids: BookLevel[]
+  asks: BookLevel[]
+  ts: number
+}
+
+export interface Ticker {
+  symbol: string
+  venue: VenueId
+  price: number
+  changePct: number
+  change: number
+  volume: number
+  high?: number
+  low?: number
+  bid?: number
+  ask?: number
+  ts: number
+}
+
+export interface CandleRequest {
+  venue: VenueId
+  symbol: string
+  timeframe: string
+  limit: number
+}
+
+export interface SubscribeRequest {
+  venue: VenueId
+  symbol: string
+  timeframe: string
+  watchlist: Instrument[]
+}
+
+export type FeedEvent =
+  | { type: 'status'; venue: VenueId; state: 'connecting' | 'live' | 'polling' | 'error'; message: string }
+  | { type: 'ticker'; ticker: Ticker }
+  | { type: 'trade'; venue: VenueId; symbol: string; trades: Trade[] }
+  | { type: 'book'; venue: VenueId; symbol: string; book: OrderBook }
+  | { type: 'candle'; venue: VenueId; symbol: string; timeframe: string; candle: Candle }
+  | { type: 'error'; venue: VenueId; message: string }
+
+export interface Alert {
+  id: string
+  symbol: string
+  venue: VenueId
+  direction: 'above' | 'below'
+  price: number
+  createdAt: number
+  triggeredAt?: number
+  active: boolean
+}
+
+export interface JournalEntry {
+  id: string
+  symbol: string
+  side: 'long' | 'short'
+  entry: number
+  exit: number
+  size: number
+  pnl: number
+  tags: string
+  note: string
+  createdAt: number
+}
+
+export interface Drawing {
+  id: string
+  type: 'trend' | 'hline' | 'fib' | 'rect' | 'ray'
+  points: { time: number; price: number }[]
+  color: string
+  label?: string
+}

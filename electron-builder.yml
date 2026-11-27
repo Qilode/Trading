@@ -1,0 +1,38 @@
+appId: com.personal.axiomterminal
+productName: AXIOM Terminal
+copyright: Copyright © 2026 AXIOM Terminal
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**/*
+  - package.json
+  - '!**/*.map'
+asar: true
+icon: build/icon.png
+artifactName: AXIOM-Terminal-${version}-${os}-${arch}.${ext}
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+  signAndEditExecutable: false
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: AXIOM Terminal
+mac:
+  icon: build/icon.icns
+  target:
+    - target: dmg
+      arch:
+        - universal
+  category: public.app-category.finance
+  hardenedRuntime: false
+  gatekeeperAssess: false
+dmg:
+  artifactName: AXIOM-Terminal-${version}-mac-${arch}.${ext}

@@ -1,0 +1,113 @@
+# AXIOM Terminal
+
+A private, local-first desktop market terminal: live charts, order flow, multi-asset watchlists, replay, alerts, journaling and local script indicators. No account, no subscription, no telemetry. All data stays on your machine.
+
+Built with Electron + React + TypeScript + TradingView Lightweight Charts.
+
+## What it does
+
+| Area | Features |
+| --- | --- |
+| Charts | Candles, hollow candles, bars, line, area; 27 timeframes from **1 second to 1 month**; overlays (EMA, SMA, VWAP, Bollinger, custom script); separate study panes (RSI, MACD, ATR) with automatic price-pane weighting; trendline, horizontal, Fibonacci, rectangle drawing tools; crosshair OHLC legend |
+| Order flow | Live time & sales tape, cumulative volume delta, buy/sell share, footprint ladder by price level, L2 order book with imbalance meter, volume profile with POC and 68% value area |
+| Workflow | Market replay with play/pause/step/speed, price alerts with native desktop notifications, trade journal with P&L, command palette (`Ctrl/Cmd+K`), export/import workspace JSON |
+| Markets | Crypto, stocks, ETFs, forex, indices, futures, commodities and spot metals (XAU/USD, XAG/USD), searched across every connected venue |
+| Privacy | Credentials optionally encrypted with the OS keychain; no server component; no order endpoints anywhere in the app |
+
+## Data sources
+
+| Venue | Coverage | Notes |
+| --- | --- | --- |
+| Coinbase Exchange | Crypto spot | Free public REST + WebSocket. Tick-by-tick trades and quote stream. Coinbase now requires authentication for WebSocket `level2`, so depth is a real REST snapshot polled every 2s — labelled as such in the UI. |
+| Kraken | Crypto spot | Free public REST polling for candles, depth and trades. |
+| Yahoo Finance | Stocks, ETFs, indices (^GSPC, ^NDX, ^DJI, ^FTSE, ^GDAXI), futures (ES=F, GC=F, SI=F, HG=F), forex | Delayed OHLC snapshots, polled every 15s. No trade prints or order book — the UI says so instead of inventing data. Range limits are respected (e.g. 5m ≤ 60 days). |
+| Spot Metals | XAU/USD, XAG/USD | Public Swissquote bid/ask quotes every 2s. 1m candles are **derived from the live session** — history begins when the app starts. OANDA practice provides full history if configured. |
+| OANDA Practice | XAU_USD, XAG_USD, indices, forex | Optional. Requires your own practice API key entered in Settings. Practice base URL only. |
+| Local CSV / JSON | Your own data | Provider interface is pluggable in `src/main/providers.ts`. |
+
+### Timeframes
+
+The full ladder is `1s 2s 5s 10s 15s 30s 1m 2m 3m 4m 5m 10m 15m 20m 30m 1h 2h 3h 4h 6h 8h 12h 1d 2d 3d 1w 1M`.
+
+A single registry (`src/shared/timeframes.ts`) drives the API, subscriptions, derivation and the dropdown. Only intervals a venue can actually supply are offered:
+
+- Coinbase/Kraken sub-minute bars are aggregated from exchange prints (recent history only) and marked as derived.
+- OANDA directly serves S5/S10/S15/S30 and M1/M2/M4/M5/M10/M15/M30 through H12/D/W/M.
+- Other derived bars use the largest native interval that divides the target (e.g. 20m from 5m × 4), not a fixed chain from 1m.
+- Monthly bars derived from daily data are approximate and flagged as such.
+
+## OANDA practice key (optional)
+
+1. Create a **practice** API token at [fxpractice.oanda.com](https://fxpractice.oanda.com).
+2. In AXIOM, open **Settings → OANDA PRACTICE DATA**, enter the practice account ID (digits and hyphens are both accepted) and token, and click **Connect**.
+3. The token is validated with a read-only `GET /v3/accounts/{id}` request. It is stored in the app's user-data folder, encrypted with `safeStorage` (OS keychain) when available, and never returned to the UI.
+4. Select any `oanda` instrument from the command palette to stream live mid prices from OANDA's pricing stream.
+
+Only `https://api-fxpractice.oanda.com` and `https://stream-fxpractice.oanda.com` are used. Live accounts and all order/execution endpoints are intentionally unsupported. Never paste a token into chat or into a workspace file.
+
+To verify a key locally without the app, set environment variables on your machine and run the read-only script — it never prints the token:
+
+```bash
+OANDA_ACCOUNT_ID=1234567 OANDA_TOKEN=... npm run verify:oanda
+```
+
+## Run from source
+
+Requires Node 22+ and npm.
+
+```bash
+npm install
+# If npm blocks install scripts, run these once:
+node node_modules/electron/install.js
+node node_modules/esbuild/install.js
+
+npm run dev        # live reload
+npm run build      # typecheck + production bundle into out/
+npm run preview    # run the built app
+```
+
+## Installers
+
+**Windows** — a per-user NSIS installer is built on this machine:
+
+```bash
+npm run dist:win
+# output: dist/AXIOM-Terminal-1.0.0-win-x64.exe
+```
+
+Run the installer, then launch **AXIOM Terminal** from the Start Menu. It does not need administrator rights.
+
+**macOS** — an Electron app for macOS must be built on macOS (DMG creation and code signing need Apple tooling). I attempted the build from Windows and electron-builder refused with: *“Build for macOS is supported only on macOS.”* No `.dmg` was produced here.
+
+To get one, either:
+- Run the included GitHub Actions workflow `.github/workflows/build-mac.yml` (push the repo to GitHub, run the workflow, download the `.dmg` artifact), or
+- On a Mac, open this folder and run `bash scripts/build-mac.sh`. It installs dependencies, builds, and prints the DMG path. The universal build supports Apple Silicon and Intel.
+
+First launch on macOS may require right-click → Open because the app is not notarized.
+
+## Verification
+
+```bash
+npm run verify:data   # read-only checks of every free feed (10 checks)
+npm run verify:oanda  # optional, read-only, never prints secrets
+```
+
+The data script asserts candle spacing and OHLC invariants, compares Coinbase's ticker to its last candle, and checks tape, depth, stocks, indices, metals and search.
+
+## Known limits
+
+- This is analysis software, not a broker. It cannot place, cancel or modify orders.
+- Yahoo prices are delayed and have no order flow; sub-minute Coinbase/Kraken history is limited to recent prints.
+- Spot-metal history without OANDA begins at app start.
+- Third-party feeds can be incomplete or wrong. Verify important levels against the venue's own platform.
+- Nothing here is financial advice.
+
+## Layout
+
+```
+src/shared/        types + single timeframe registry
+src/main/          Electron main, IPC, feed adapters, OANDA credential storage
+src/preload/       contextBridge API (no raw Node access in renderer)
+src/renderer/      React UI, store, chart engine, indicators, order-flow maths
+scripts/           data verification, OANDA verification, icon generation, screenshot helper
+```

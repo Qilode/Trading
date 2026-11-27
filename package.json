@@ -1,0 +1,37 @@
+{
+  "name": "axiom-terminal",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AXIOM Terminal — a private, local-first professional market terminal",
+  "main": "out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && electron-vite build",
+    "preview": "electron-vite preview",
+    "dist:win": "npm run build && electron-builder --win --x64",
+    "dist:mac": "npm run build && electron-builder --mac --universal",
+    "verify:data": "node scripts/verify-data.mjs",
+    "verify:oanda": "node scripts/verify-oanda.mjs"
+  },
+  "author": "Personal use",
+  "license": "MIT",
+  "dependencies": {
+    "lightweight-charts": "^5.3.0",
+    "lucide-react": "^1.82.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  }
+}
