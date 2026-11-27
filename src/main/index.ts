@@ -100,6 +100,21 @@ ipcMain.handle('app:openExternal', (_e, url: string) => {
   if (/^https?:\/\//.test(url)) void shell.openExternal(url)
 })
 
+ipcMain.handle('file:saveText', async (_e, name: string, content: string) => {
+  const result = await dialog.showSaveDialog({ title: 'Save file', defaultPath: name })
+  if (result.canceled || !result.filePath) return null
+  writeFileSync(result.filePath, content, 'utf8')
+  return result.filePath
+})
+
+ipcMain.handle('file:saveImage', async (_e, name: string, dataUrl: string) => {
+  const result = await dialog.showSaveDialog({ title: 'Save chart image', defaultPath: name, filters: [{ name: 'PNG', extensions: ['png'] }] })
+  if (result.canceled || !result.filePath) return null
+  const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1)
+  writeFileSync(result.filePath, Buffer.from(base64, 'base64'))
+  return result.filePath
+})
+
 ipcMain.handle('workspace:export', async (_e, data: string) => {
   const result = await dialog.showSaveDialog({
     title: 'Export AXIOM workspace',
