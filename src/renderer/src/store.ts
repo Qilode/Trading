@@ -57,6 +57,7 @@ export interface AppState {
   precision: number
   tool: 'cursor' | 'trend' | 'hline' | 'vline' | 'ray' | 'arrow' | 'fib' | 'rect' | 'measure' | 'text'
   toolsOpen: boolean
+  optionsOpen: boolean
   replay: { active: boolean; playing: boolean; index: number; speed: number }
   toasts: Toast[]
   loading: boolean
@@ -96,6 +97,7 @@ export interface AppState {
   setPalette: (open: boolean, mode?: 'select' | 'watchlist') => void
   setSettings: (open: boolean) => void
   setTools: (open: boolean) => void
+  setOptions: (open: boolean) => void
   exportWorkspace: () => Promise<void>
   importWorkspace: () => Promise<void>
 }
@@ -138,7 +140,7 @@ const defaults: AppState = {
   accent: '#22d3ee',
   script: DEFAULT_SCRIPT,
   precision: 2,
-  tool: 'cursor', toolsOpen: false,
+  tool: 'cursor', toolsOpen: false, optionsOpen: false,
   replay: { active: false, playing: false, index: 0, speed: 1 },
   toasts: [], loading: true, error: null,
   paletteOpen: false, paletteMode: 'select', settingsOpen: false, chartType: 'candles',
@@ -150,7 +152,7 @@ const defaults: AppState = {
   setScript: () => {}, addDrawing: () => {}, clearDrawings: () => {},
   savePine: () => '', deletePine: () => {}, togglePine: () => {},
   setReplay: () => {},
-  toast: () => {}, dismissToast: () => {}, setPalette: () => {},  setSettings: () => {}, setTools: () => {},
+  toast: () => {}, dismissToast: () => {}, setPalette: () => {},  setSettings: () => {},  setTools: () => {}, setOptions: () => {},
   exportWorkspace: async () => {}, importWorkspace: async () => {},
 }
 
@@ -367,6 +369,7 @@ export const useStore = create<AppState>((set, get) => ({
   setPalette: (paletteOpen, mode = 'select') => set({ paletteOpen, paletteMode: mode }),
   setSettings: (settingsOpen) => set({ settingsOpen }),
   setTools: (toolsOpen) => set({ toolsOpen }),
+  setOptions: (optionsOpen) => set({ optionsOpen }),
 
   exportWorkspace: async () => {
     const s = get()

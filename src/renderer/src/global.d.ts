@@ -1,4 +1,4 @@
-import type { Candle, CandleRequest, FeedEvent, Instrument, SubscribeRequest } from '../shared/types'
+import type { Candle, CandleRequest, FeedEvent, Instrument, OptionChain, OptionExpiry, OptionsVenue, SubscribeRequest } from '../shared/types'
 
 type OandaStatus = {
   configured: boolean
@@ -20,6 +20,8 @@ declare global {
       oandaConfigure: (accountId: string, token: string) => Promise<OandaStatus>
       oandaClear: () => Promise<OandaStatus>
       oandaDiagnose: () => Promise<Record<string, unknown>>
+      optionExpiries: (venue: OptionsVenue, underlying: string) => Promise<OptionExpiry[]>
+      optionChain: (venue: OptionsVenue, underlying: string, expiry: string) => Promise<OptionChain>
       onFeed: (cb: (event: FeedEvent) => void) => () => void
       notify: (title: string, body: string) => Promise<void>
       exportWorkspace: (data: string) => Promise<string | null>

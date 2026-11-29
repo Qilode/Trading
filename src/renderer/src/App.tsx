@@ -13,6 +13,7 @@ import { BottomDock } from './components/BottomDock'
 import { CommandPalette } from './components/CommandPalette'
 import { SettingsModal } from './components/SettingsModal'
 import { ToolsModal } from './components/ToolsModal'
+import { OptionsTerminal } from './components/OptionsTerminal'
 import { StatusBar } from './components/StatusBar'
 
 function Toasts() {
@@ -55,11 +56,12 @@ export default function App() {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); s.setPalette(true) }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); void s.exportWorkspace() }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 't') { e.preventDefault(); s.setTools(true) }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o') { e.preventDefault(); s.setOptions(true) }
       if (e.altKey && /^[1-9]$/.test(e.key)) {
         const tools = ['trend', 'hline', 'vline', 'ray', 'arrow', 'fib', 'rect', 'measure', 'text'] as const
         s.setTool(tools[Number(e.key) - 1])
       }
-      if (e.key === 'Escape') { s.setPalette(false); s.setSettings(false); s.setTools(false) }
+      if (e.key === 'Escape') { s.setPalette(false); s.setSettings(false); s.setTools(false); s.setOptions(false) }
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
@@ -88,6 +90,7 @@ export default function App() {
       <CommandPalette />
       <SettingsModal />
       <ToolsModal />
+      <OptionsTerminal />
       <Toasts />
     </div>
   )
