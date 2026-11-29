@@ -13,6 +13,7 @@ Built with Electron + React + TypeScript + TradingView Lightweight Charts.
 | Workflow | Market replay with play/pause/step/speed, price alerts with native desktop notifications, trade journal with P&L, command palette (`Ctrl/Cmd+K`), workspace export/import |
 | Toolkit (`Ctrl+T`) | Position-size & risk calculator, classic/Fibonacci pivot points, Fibonacci retracement calculator, watchlist scanner, EMA-crossover strategy tester, journal performance analytics, candle CSV and chart PNG export |
 | Pine Scripts | Save and edit your own Pine-v5-style indicators locally, check them for errors, toggle them on/off the chart, and include them in workspace backup |
+| Options (`Ctrl+O`) | US equity and crypto option chains, IV/Greeks, put-call ratios, max pain, IV skew, 8 strategy payoff templates and an options activity scanner |
 | Markets | Crypto, stocks, ETFs, forex, indices, futures, commodities and spot metals (XAU/USD, XAG/USD), searched across every connected venue |
 | Privacy | Credentials optionally encrypted with the OS keychain; no server component; no order endpoints anywhere in the app |
 
@@ -99,6 +100,18 @@ The engine runs a **local Pine v5-style subset**, not TradingView's proprietary 
 - Plain assignments (`x = ta.ema(close, 21)`), `and`/`or`/`not`, `na`, and typed declarations (`float x = ...`)
 
 Three working examples are preloaded. Use **Check script** to see plot counts or syntax errors before adding a script to the chart. `overlay=false` scripts get their own chart pane. Loops, `if` blocks, `request.*`, `strategy.*`, alerts and exchange-calls are not supported.
+
+## Options terminal
+
+Press `Ctrl+O` (or the `$` button) to open the Options Terminal:
+
+- **US equities/ETFs** — Nasdaq delayed option chains (bid/ask, volume, open interest, strikes, expiries) selected by `fromdate`.
+- **Crypto options** — OKX public chains with quote, mark IV and delta/gamma/theta/vega, plus open interest.
+- **Chain view** — call/put ladder around spot, ATM highlight, put/call volume and OI ratios, max pain and an IV-skew sparkline.
+- **Strategy builder** — long call/put, covered call, bull call spread, bear put spread, straddle, strangle and iron condor, with legs, net debit, breakevens, max profit/loss, R:R and an SVG payoff-at-expiry chart.
+- **Scanner** — filter by volume and call/put, sort by activity with volume/OI ratio, IV and delta; click a contract to load it into the strategy builder.
+
+Data is delayed and analysis-only. No order entry, exercise or execution exists in the app. Crypto premiums are BTC-quoted and payoff is normalized to price-relative units — treat the payoff numbers as indicative and confirm contract specs on the exchange.
 
 ## Verification
 
