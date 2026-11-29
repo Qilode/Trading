@@ -81,6 +81,7 @@ export function SettingsModal() {
               <div><b>Yahoo Finance</b><span>Stocks, ETFs, indices, forex, futures, metals (GC=F, SI=F) · delayed OHLC</span></div>
               <div><b>Spot Metals</b><span>XAU/USD and XAG/USD from public Swissquote quotes · session-derived candles</span></div>
               <div><b>OANDA Practice</b><span>Optional local API key · XAU_USD, indices, forex · 5s to monthly · practice only</span></div>
+              <div><b>Nasdaq / OKX Options</b><span>US equity option chains · crypto options with IV and Greeks · delayed, analysis only</span></div>
               <div><b>Local CSV / JSON</b><span>Your own historical data, imported on this machine</span></div>
             </div>
             <p className="settings-note">Venues without a public depth feed show an explicit “no depth feed” state. No synthetic prices are ever presented as live market data.</p>
