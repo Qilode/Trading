@@ -67,8 +67,22 @@ async function metals() {
   check('Spot XAU/USD bid/ask', Boolean(ok), ok ? `${level.bid} / ${level.ask}` : 'no quote')
 }
 
+async function options() {
+  const nasdaq = await getJSON('https://api.nasdaq.com/api/quote/AAPL/option-chain?assetclass=stocks&limit=50', {
+    'User-Agent': 'Mozilla/5.0', Accept: 'application/json',
+  })
+  const rows = nasdaq.data?.table?.rows ?? []
+  check('Nasdaq AAPL option chain', rows.some((r) => Number(r.strike) > 0), `${rows.filter((r) => Number(r.strike) > 0).length} strikes`)
+
+  const inst = await getJSON('https://www.okx.com/api/v5/public/instruments?instType=OPTION&uly=BTC-USD')
+  const expiry = (inst.data ?? [])[0]?.instId?.split('-')[2] ?? ''
+  const summary = await getJSON(`https://www.okx.com/api/v5/public/opt-summary?uly=BTC-USD&expTime=${expiry}`)
+  check('OKX BTC options with Greeks', summary.code === '0' && (summary.data ?? []).length > 0,
+    `${(summary.data ?? []).length} contracts, expiry ${expiry}`)
+}
+
 ;(async () => {
-  for (const [name, fn] of [['coinbase', coinbase], ['kraken', kraken], ['yahoo', yahoo], ['metals', metals]]) {
+  for (const [name, fn] of [['coinbase', coinbase], ['kraken', kraken], ['yahoo', yahoo], ['metals', metals], ['options', options]]) {
     try { await fn() } catch (err) { check(name, false, err instanceof Error ? err.message : String(err)) }
   }
   const failed = results.filter((r) => !r.ok).length
