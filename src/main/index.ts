@@ -3,7 +3,8 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { marketHub } from './market-hub'
-import { OANDA_PRACTICE_BASE, clearOanda, configureOanda, getOandaStatus, oandaHeaders } from './oanda'
+import { clearOanda, configureOanda, getOandaStatus, oandaHeaders, OANDA_PRACTICE_BASE } from './oanda'
+import { getOptionChain, getOptionExpiries } from './options'
 
 const __dirname = join(fileURLToPath(new URL('.', import.meta.url)), '..')
 
@@ -99,6 +100,9 @@ ipcMain.handle('app:notify', (_e, title: string, body: string) => {
 ipcMain.handle('app:openExternal', (_e, url: string) => {
   if (/^https?:\/\//.test(url)) void shell.openExternal(url)
 })
+
+ipcMain.handle('options:expiries', (_e, venue, underlying) => getOptionExpiries(venue, underlying))
+ipcMain.handle('options:chain', (_e, venue, underlying, expiry) => getOptionChain(venue, underlying, expiry))
 
 ipcMain.handle('file:saveText', async (_e, name: string, content: string) => {
   const result = await dialog.showSaveDialog({ title: 'Save file', defaultPath: name })
