@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { Candle, CandleRequest, FeedEvent, Instrument, SubscribeRequest, VenueId } from '../shared/types'
+import type { Candle, CandleRequest, FeedEvent, Instrument, OptionChain, OptionExpiry, OptionsVenue, SubscribeRequest, VenueId } from '../shared/types'
 
 const api = {
   getCandles: (req: CandleRequest): Promise<Candle[]> => ipcRenderer.invoke('market:candles', req),
@@ -17,6 +17,8 @@ const api = {
     configured: boolean; accountId: string | null; environment: 'practice'; encryptionAvailable: boolean; configuredAt: number | null
   }>,
   oandaDiagnose: () => ipcRenderer.invoke('oanda:diagnose') as Promise<Record<string, unknown>>,
+  optionExpiries: (venue: OptionsVenue, underlying: string): Promise<OptionExpiry[]> => ipcRenderer.invoke('options:expiries', venue, underlying),
+  optionChain: (venue: OptionsVenue, underlying: string, expiry: string): Promise<OptionChain> => ipcRenderer.invoke('options:chain', venue, underlying, expiry),
   onFeed: (cb: (event: FeedEvent) => void): (() => void) => {
     const listener = (_event: Electron.IpcRendererEvent, payload: FeedEvent) => cb(payload)
     ipcRenderer.on('market:feed', listener)
