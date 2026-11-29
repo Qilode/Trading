@@ -120,6 +120,37 @@ export interface PineScript {
   updatedAt: number
 }
 
+export type OptionsVenue = 'nasdaq' | 'okx'
+
+export interface OptionContract {
+  symbol: string
+  side: 'call' | 'put'
+  strike: number
+  expiry: string
+  bid: number
+  ask: number
+  last: number
+  volume: number
+  openInterest: number
+  iv?: number
+  delta?: number
+  gamma?: number
+  theta?: number
+  vega?: number
+}
+
+export interface OptionExpiry { value: string; label: string }
+
+export interface OptionChain {
+  venue: OptionsVenue
+  underlying: string
+  expiry: string
+  spot: number
+  contracts: OptionContract[]
+  ts: number
+  note: string
+}
+
 export interface Drawing {
   id: string
   type: DrawingType
