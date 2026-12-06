@@ -1,4 +1,4 @@
-import type { Candle, CandleRequest, FeedEvent, Instrument, OptionChain, OptionExpiry, OptionsVenue, SubscribeRequest } from '../shared/types'
+import type { Candle, CandleRequest, FeedEvent, Instrument, OptionChain, OptionExpiry, OptionsVenue, SubscribeRequest, SyntXStatus, SyntXSymbol } from '../shared/types'
 
 type OandaStatus = {
   configured: boolean
@@ -22,6 +22,10 @@ declare global {
       oandaDiagnose: () => Promise<Record<string, unknown>>
       optionExpiries: (venue: OptionsVenue, underlying: string) => Promise<OptionExpiry[]>
       optionChain: (venue: OptionsVenue, underlying: string, expiry: string) => Promise<OptionChain>
+      syntrixStatus: () => Promise<SyntXStatus>
+      syntrixSymbols: () => Promise<SyntXSymbol[]>
+      syntrixQuote: (symbol: string) => Promise<any>
+      syntrixCandles: (symbol: string, timeframe: string, limit: number) => Promise<Candle[]>
       onFeed: (cb: (event: FeedEvent) => void) => () => void
       notify: (title: string, body: string) => Promise<void>
       exportWorkspace: (data: string) => Promise<string | null>

@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { marketHub } from './market-hub'
 import { clearOanda, configureOanda, getOandaStatus, oandaHeaders, OANDA_PRACTICE_BASE } from './oanda'
 import { getOptionChain, getOptionExpiries } from './options'
+import { stopSyntrixBridge, syntrixCandles, syntrixQuote, syntrixStatus, syntrixSymbols } from './syntrix'
 
 const __dirname = join(fileURLToPath(new URL('.', import.meta.url)), '..')
 
@@ -56,6 +57,7 @@ app.whenReady().then(() => {
 
 app.on('window-all-closed', () => {
   marketHub.destroy()
+  stopSyntrixBridge()
   if (process.platform !== 'darwin') app.quit()
 })
 
@@ -103,6 +105,11 @@ ipcMain.handle('app:openExternal', (_e, url: string) => {
 
 ipcMain.handle('options:expiries', (_e, venue, underlying) => getOptionExpiries(venue, underlying))
 ipcMain.handle('options:chain', (_e, venue, underlying, expiry) => getOptionChain(venue, underlying, expiry))
+
+ipcMain.handle('syntrix:status', () => syntrixStatus())
+ipcMain.handle('syntrix:symbols', () => syntrixSymbols())
+ipcMain.handle('syntrix:quote', (_e, symbol: string) => syntrixQuote(symbol))
+ipcMain.handle('syntrix:candles', (_e, symbol: string, timeframe: string, limit: number) => syntrixCandles(symbol, timeframe, limit))
 
 ipcMain.handle('file:saveText', async (_e, name: string, content: string) => {
   const result = await dialog.showSaveDialog({ title: 'Save file', defaultPath: name })

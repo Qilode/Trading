@@ -1,6 +1,7 @@
 import type { AssetClass, BookLevel, Candle, Instrument, OrderBook, Ticker, Trade, VenueId } from '../shared/types'
 import { bucketStart, coinbaseGranularity, derivationSource, krakenInterval, tfInfo, TICK_DERIVED_CODES, yahooParams } from '../shared/timeframes'
 import { metalsProvider, oandaProvider } from './providers-extra'
+import { syntrixCandles, syntrixQuote, syntrixSymbols } from './syntrix'
 
 const UA = 'Mozilla/5.0 (compatible; AXIOMTerminal/1.0; personal use)'
 /** Sub-minute bars from exchange prints — explicitly derived, limited to recent prints. */
@@ -423,6 +424,100 @@ function aggregateLocal(candles: Candle[], targetCode: string): Candle[] {
   return out
 }
 
+/* ------------------------------------------------------------------ */
+/* SyntX / Weltrade synthetic indices — read-only local MT5 bridge        */
+/* ------------------------------------------------------------------ */
+
+export const syntrixProvider: Provider = {
+  id: 'syntrix',
+  label: 'SyntX (Weltrade MT5)',
+  capabilities: { candles: true, trades: false, book: false, search: true, streaming: false },
+
+  async instruments() {
+    const rows = await syntrixSymbols()
+    return rows.map((row) => ({
+      symbol: row.symbol,
+      name: row.description || row.symbol,
+      venue: 'syntrix' as const,
+      assetClass: 'index' as const,
+      exchange: 'Weltrade SyntX',
+      precision: row.digits,
+      tickSize: row.tickSize,
+      family: row.family,
+    }))
+  },
+
+  async search(query) {
+    const rows = await syntrixSymbols()
+    const q = query.toLowerCase().trim()
+    if (!q || /^(syntx|synthetic|synthetics?)$/.test(q)) {
+      return rows.slice(0, 41).map((row) => ({
+        symbol: row.symbol,
+        name: row.description || row.symbol,
+        venue: 'syntrix' as const,
+        assetClass: 'index' as const,
+        exchange: 'Weltrade SyntX',
+        precision: row.digits,
+        tickSize: row.tickSize,
+        family: row.family,
+      }))
+    }
+    return rows
+      .filter((row) =>
+        row.symbol.toLowerCase().includes(q)
+        || row.description.toLowerCase().includes(q)
+        || row.family.toLowerCase().includes(q))
+      .slice(0, 41)
+      .map((row) => ({
+        symbol: row.symbol,
+        name: row.description || row.symbol,
+        venue: 'syntrix' as const,
+        assetClass: 'index' as const,
+        exchange: 'Weltrade SyntX',
+        precision: row.digits,
+        tickSize: row.tickSize,
+        family: row.family,
+      }))
+  },
+
+  async getCandles(symbol, timeframe, limit) {
+    const supported = new Set(['1m', '5m', '15m', '30m', '1h', '4h', '1d', '1w', '1M'])
+    if (!supported.has(timeframe)) {
+      throw new Error(
+        `SyntX does not support ${timeframe} candles. Use one of: ${[...supported].join(', ')}.`,
+      )
+    }
+    try {
+      return await syntrixCandles(symbol, timeframe, limit)
+    } catch (err) {
+      throw new Error(
+        `SyntX candle error: ${err instanceof Error ? err.message : String(err)}. SyntX candles come from the local MT5 terminal; MT5 supports 1m and higher.`,
+      )
+    }
+  },
+
+  async getTicker(symbol) {
+    try {
+      const quote = await syntrixQuote(symbol)
+      const open = quote.sessionOpen || quote.last || quote.bid
+      return {
+        symbol, venue: 'syntrix' as const,
+        price: quote.last,
+        change: quote.last - open,
+        changePct: open ? ((quote.last - open) / open) * 100 : 0,
+        volume: 0,
+        bid: quote.bid, ask: quote.ask,
+        ts: quote.time || Date.now() / 1000,
+      }
+    } catch {
+      return null
+    }
+  },
+
+  async getTrades() { return [] as Trade[] },
+  async getBook() { return null as OrderBook | null },
+}
+
 export const PROVIDERS: Record<VenueId, Provider> = {
   coinbase: coinbaseProvider,
   kraken: krakenProvider,
@@ -435,4 +530,5 @@ export const PROVIDERS: Record<VenueId, Provider> = {
   },
   oanda: oandaProvider,
   metals: metalsProvider,
+  syntrix: syntrixProvider,
 }

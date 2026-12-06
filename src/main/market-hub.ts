@@ -2,6 +2,7 @@ import type { Candle, FeedEvent, Instrument, SubscribeRequest, Ticker, Trade, Ve
 import { bucketStart } from '../shared/timeframes'
 import { PROVIDERS } from './providers'
 import { pollMetalsQuotes } from './providers-extra'
+import { syntrixCandles, syntrixQuote } from './syntrix'
 import { OANDA_STREAM_BASE, getOandaCredentials, oandaHeaders } from './oanda'
 
 type Listener = (event: FeedEvent) => void
@@ -52,6 +53,7 @@ export class MarketHub {
       PROVIDERS.yahoo.search(query),
       PROVIDERS.oanda.search(query),
       PROVIDERS.metals.search(query),
+      PROVIDERS.syntrix.search(query),
     ])
     const seen = new Set<string>()
     const out: Instrument[] = []
@@ -85,6 +87,8 @@ export class MarketHub {
         void this.startOandaStream(req).catch(() => {})
       } else if (req.venue === 'metals') {
         this.startMetalsPolling(req)
+      } else if (req.venue === 'syntrix') {
+        this.startSyntrixPolling(req)
       } else {
         this.status(req.venue, 'polling', 'Local dataset loaded')
       }
@@ -414,6 +418,53 @@ export class MarketHub {
         if (!this.destroyed && this.active?.venue === 'oanda') void this.startOandaStream(req)
       }, 3000)
     }
+  }
+
+  /* ----------------------------- SyntX (MT5) ----------------------------- */
+
+  private async startSyntrixPolling(req: SubscribeRequest) {
+    this.status('syntrix', 'polling', 'SyntX via local MT5 · quotes 2s · read-only')
+    try {
+      const seed = await syntrixCandles(req.symbol, req.timeframe, 2)
+      this.currentCandle = seed.at(-1) ?? null
+    } catch { this.currentCandle = null }
+
+    const poll = async () => {
+      if (this.active?.symbol !== req.symbol || this.active?.venue !== 'syntrix') return
+      try {
+        const quote = await syntrixQuote(req.symbol)
+        if (!quote) return
+        this.emit({
+          type: 'ticker',
+          ticker: {
+            symbol: req.symbol, venue: 'syntrix', price: quote.last,
+            change: quote.change, changePct: quote.changePct,
+            volume: 0, bid: quote.bid, ask: quote.ask,
+            ts: quote.time || Date.now() / 1000,
+          },
+        })
+
+        const bucket = bucketStart(quote.time || Date.now() / 1000, req.timeframe)
+        if (this.currentCandle && bucket > this.currentCandle.time) {
+          const finished = this.currentCandle
+          this.currentCandle = { time: bucket, open: finished.close, high: quote.last, low: quote.last, close: quote.last, volume: 0 }
+          this.emit({ type: 'candle', venue: 'syntrix', symbol: req.symbol, timeframe: req.timeframe, candle: finished })
+        } else if (this.currentCandle && bucket === this.currentCandle.time) {
+          const c = this.currentCandle
+          c.high = Math.max(c.high, quote.last)
+          c.low = Math.min(c.low, quote.last)
+          c.close = quote.last
+          this.emit({ type: 'candle', venue: 'syntrix', symbol: req.symbol, timeframe: req.timeframe, candle: { ...c } })
+        } else if (!this.currentCandle) {
+          this.currentCandle = { time: bucket, open: quote.last, high: quote.last, low: quote.last, close: quote.last, volume: 0 }
+          this.emit({ type: 'candle', venue: 'syntrix', symbol: req.symbol, timeframe: req.timeframe, candle: this.currentCandle })
+        }
+      } catch {
+        this.status('syntrix', 'error', 'SyntX quote failed; check the MT5 terminal and bridge')
+      }
+    }
+    void poll()
+    this.pollTimers.push(setInterval(() => void poll(), 2000))
   }
 
   /* -------------------------- Spot metals ------------------------------ */

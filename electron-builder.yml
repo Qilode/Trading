@@ -9,6 +9,9 @@ files:
   - package.json
   - '!**/*.map'
 asar: true
+extraResources:
+  - from: scripts/syntrix_bridge.py
+    to: syntrix_bridge.py
 icon: build/icon.png
 artifactName: AXIOM-Terminal-${version}-${os}-${arch}.${ext}
 win:

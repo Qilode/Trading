@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { Candle, CandleRequest, FeedEvent, Instrument, OptionChain, OptionExpiry, OptionsVenue, SubscribeRequest, VenueId } from '../shared/types'
+import type { Candle, CandleRequest, FeedEvent, Instrument, OptionChain, OptionExpiry, OptionsVenue, SubscribeRequest, SyntXStatus, SyntXSymbol, VenueId } from '../shared/types'
 
 const api = {
   getCandles: (req: CandleRequest): Promise<Candle[]> => ipcRenderer.invoke('market:candles', req),
@@ -19,6 +19,10 @@ const api = {
   oandaDiagnose: () => ipcRenderer.invoke('oanda:diagnose') as Promise<Record<string, unknown>>,
   optionExpiries: (venue: OptionsVenue, underlying: string): Promise<OptionExpiry[]> => ipcRenderer.invoke('options:expiries', venue, underlying),
   optionChain: (venue: OptionsVenue, underlying: string, expiry: string): Promise<OptionChain> => ipcRenderer.invoke('options:chain', venue, underlying, expiry),
+  syntrixStatus: (): Promise<SyntXStatus> => ipcRenderer.invoke('syntrix:status'),
+  syntrixSymbols: (): Promise<SyntXSymbol[]> => ipcRenderer.invoke('syntrix:symbols'),
+  syntrixQuote: (symbol: string) => ipcRenderer.invoke('syntrix:quote', symbol),
+  syntrixCandles: (symbol: string, timeframe: string, limit: number) => ipcRenderer.invoke('syntrix:candles', symbol, timeframe, limit),
   onFeed: (cb: (event: FeedEvent) => void): (() => void) => {
     const listener = (_event: Electron.IpcRendererEvent, payload: FeedEvent) => cb(payload)
     ipcRenderer.on('market:feed', listener)

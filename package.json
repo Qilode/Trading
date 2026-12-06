@@ -12,6 +12,7 @@
     "dist:win": "npm run build && electron-builder --win --x64",
     "dist:mac": "npm run build && electron-builder --mac --universal",
     "verify:data": "node scripts/verify-data.mjs",
+    "verify:syntrix": "python3 scripts/verify-syntrix.py",
     "verify:oanda": "node scripts/verify-oanda.mjs"
   },
   "author": "Personal use",

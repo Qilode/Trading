@@ -54,6 +54,7 @@ const NATIVE: Record<VenueId, string[]> = {
   local: ['1m', '5m', '15m', '1h', '1d'],
   oanda: ['5s', '10s', '15s', '30s', '1m', '2m', '4m', '5m', '10m', '15m', '30m', '1h', '2h', '4h', '6h', '12h', '1d', '1w', '1M'],
   metals: ['1m', '5m', '15m', '30m', '1h', '1d'],
+  syntrix: ['1m', '5m', '15m', '30m', '1h', '4h', '1d', '1w', '1M'],
 }
 
 export function isNative(venue: VenueId, code: string): boolean {
@@ -66,6 +67,9 @@ export function derivationSource(
   code: string,
 ): { code: string; seconds: number; ratio: number; approximate: boolean; tickDerived?: boolean } | null {
   if (isNative(venue, code)) return null
+  // MT5's SyntX feed has a fixed native timeframe set. Do not infer 2m/4m/10m/2h/etc.
+  // from lower bars: the bridge only serves the native MT5 periods below.
+  if (venue === 'syntrix') return null
   if (venue === 'oanda' && (code === '1s' || code === '2s')) {
     return { code: '5s', seconds: 5, ratio: 5 / tfInfo(code).seconds, approximate: true }
   }

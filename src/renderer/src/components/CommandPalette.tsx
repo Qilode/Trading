@@ -38,6 +38,7 @@ export function CommandPalette() {
       { id: 'settings', label: 'Open settings', hint: 'Appearance, panels and data sources', run: () => s.setSettings(true) },
       { id: 'tools', label: 'Open trading toolkit', hint: 'Risk, pivots, fib, scanner, tester, performance, export', run: () => s.setTools(true) },
       { id: 'options', label: 'Open options terminal', hint: 'US equity and crypto option chains, Greeks, payoff strategies', run: () => s.setOptions(true) },
+      { id: 'syntrix', label: 'Open SyntX terminal', hint: 'Weltrade synthetic indices via local MT5 · read-only', run: () => s.setSyntrix(true) },
       { id: 'watchlist', label: 'Add focused symbol to watchlist', hint: 'Current instrument', run: () => s.addWatchlist(s.instrument) },
       ...(['candles', 'line', 'area', 'bars', 'hollow'] as const).map((c) => ({
         id: `chart-${c}`, label: `Chart type: ${c}`, hint: 'Switch price rendering', run: () => s.setChartType(c),

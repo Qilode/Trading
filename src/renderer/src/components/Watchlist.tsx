@@ -42,7 +42,8 @@ export function Watchlist() {
         })}
       </div>
       <div className="panel-foot">
-        <span className="dot-live" /> Live quotes where the venue supports streaming
+        <span className="dot-live" />
+        {watchlist.some((i) => i.venue === 'syntrix') ? 'SyntX quotes via local MT5 · 2s polling · read-only' : 'Live quotes where the venue supports streaming'}
       </div>
     </aside>
   )

@@ -1,4 +1,4 @@
-export type VenueId = 'coinbase' | 'kraken' | 'yahoo' | 'local' | 'oanda' | 'metals'
+export type VenueId = 'coinbase' | 'kraken' | 'yahoo' | 'local' | 'oanda' | 'metals' | 'syntrix'
 
 export type AssetClass =
   | 'crypto'
@@ -19,6 +19,42 @@ export interface Instrument {
   exchange?: string
   precision?: number
   tickSize?: number
+  family?: string
+}
+
+export interface SyntXSymbol {
+  symbol: string
+  description: string
+  family: string
+  digits: number
+  point: number
+  tickSize: number
+  volumeMin: number
+  volumeStep: number
+  volumeMax: number
+  bid: number
+  ask: number
+  last: number
+  change: number
+  changePct: number
+  spread: number
+  sessionOpen: number
+  tradeMode: number
+  contractSize: number
+  tickValue: number
+}
+
+export type SyntXReason = 'ready' | 'no-syntx' | 'setup' | 'error'
+
+export interface SyntXStatus {
+  ok: boolean
+  reason: SyntXReason
+  message: string
+  error?: string
+  terminal: { name: string; build: number; connected: boolean; server: string; dataPath: string } | null
+  account: { login: number | null; server: string; tradeMode: number | null; leverage: number | null; balance: number; currency: string } | null
+  symbolCount: number
+  syntCount: number
 }
 
 export interface Candle {

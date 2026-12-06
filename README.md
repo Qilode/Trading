@@ -117,6 +117,7 @@ Data is delayed and analysis-only. No order entry, exercise or execution exists 
 
 ```bash
 npm run verify:data   # read-only checks of every free feed (10 checks)
+npm run verify:syntrix # optional: local MT5 + MetaTrader5 package + SyntX symbols/quote/candles
 npm run verify:oanda  # optional, read-only, never prints secrets
 ```
 

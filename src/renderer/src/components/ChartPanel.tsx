@@ -176,7 +176,19 @@ export function ChartPanel() {
     dataKeyRef.current = key
     lastBarRef.current = bars.length ? `${bars[bars.length - 1].time}:${bars[bars.length - 1].close}:${bars[bars.length - 1].volume}` : ''
     lastTimeRef.current = bars.length ? bars[bars.length - 1].time : 0
-    chartRef.current?.timeScale().fitContent()
+    const chart = chartRef.current
+    const ts = chart?.timeScale()
+    // A large timeframe change can leave the time scale on the previous bar spacing.
+    // Reset auto-spacing, force the full data range, and fit once the series is applied.
+    const fit = () => {
+      if (!ts) return
+      ;(ts as any).applyOptions({ barSpacing: undefined })
+      if (bars.length > 1) ts.setVisibleRange({ from: bars[0].time, to: bars[bars.length - 1].time })
+      ts.fitContent()
+    }
+    fit()
+    const timer = setTimeout(fit, 250)
+    return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [venue, symbol, timeframe, chartType, replay.active, displayCandles[0]?.time, displayCandles[0]?.close])
 
@@ -386,7 +398,7 @@ export function ChartPanel() {
       </div>
       <div className="chart-legend">
         <span className="legend-symbol">{symbol}</span>
-        <span className="legend-tf">{timeframe.toUpperCase()}</span>
+        <span className="legend-tf">{tfInfo(timeframe).label}</span>
         <span className={`legend-change ${change >= 0 ? 'up' : 'down'}`}>{change >= 0 ? '▲' : '▼'} {fmtPrice(shown?.close ?? 0, precision)}</span>
         {shown && <>
           <span>O <b>{fmtPrice(shown.open, precision)}</b></span>
