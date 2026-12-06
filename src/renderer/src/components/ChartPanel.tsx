@@ -3,11 +3,12 @@ import {
   AreaSeries, BarSeries, CandlestickSeries, ColorType, CrosshairMode, HistogramSeries, LineSeries,
   createChart, type IChartApi, type ISeriesApi, type UTCTimestamp,
 } from 'lightweight-charts'
-import type { Candle, Drawing } from '../../../shared/types'
+import type { Candle, Drawing, PineScript } from '../../../shared/types'
 import { availableTimeframes, tfInfo } from '../../../shared/timeframes'
 import { useStore } from '../store'
 import { computeIndicators, type IndicatorLine } from '../lib/indicators'
-import { runPine } from '../lib/pine'
+import { runPine, type PineResult } from '../lib/pine'
+import type { AqzDrawing } from '../lib/aqz'
 import { fmtCompact, fmtPrice, uid } from '../lib/format'
 
 type BarData = { time: UTCTimestamp; open: number; high: number; low: number; close: number; volume: number }
@@ -51,13 +52,18 @@ export function ChartPanel() {
 
   const indicatorLines = useMemo(() => computeIndicators(displayCandles, indicators), [displayCandles, indicators])
 
+  type ActivePine = { id: string; script: PineScript; result: PineResult }
+
+  const pineResults = useMemo<ActivePine[]>(() => activePine.flatMap((id) => {
+    const script = pineScripts.find((p) => p.id === id)
+    if (!script) return []
+    return [{ id, script, result: runPine(script.code, displayCandles, timeframe) }]
+  }), [activePine, pineScripts, displayCandles, timeframe])
+
   const pineLines = useMemo<IndicatorLine[]>(() => {
     const studyPanes = new Set(indicatorLines.filter((l) => l.pane > 0).map((l) => l.pane)).size
     const lines: IndicatorLine[] = []
-    activePine.forEach((id, idx) => {
-      const script = pineScripts.find((p) => p.id === id)
-      if (!script) return
-      const result = runPine(script.code, displayCandles)
+    pineResults.forEach(({ id, script, result }, idx) => {
       result.plots.forEach((plot, pi) => lines.push({
         key: `pine-${id}-${pi}`,
         label: `${script.name} · ${plot.title}`,
@@ -68,7 +74,10 @@ export function ChartPanel() {
       }))
     })
     return lines
-  }, [activePine, pineScripts, displayCandles, indicatorLines])
+  }, [pineResults, indicatorLines])
+
+  const pineDrawings = useMemo<AqzDrawing[]>(() => pineResults.flatMap((r) => r.result.drawings ?? []), [pineResults])
+  const aqxDashboard = useMemo(() => pineResults.find((r) => r.result.dashboard)?.result.dashboard, [pineResults])
 
   const allLines = useMemo(() => [...indicatorLines, ...pineLines], [indicatorLines, pineLines])
 
@@ -367,6 +376,51 @@ export function ChartPanel() {
     return <g key={d.id}><line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={color} strokeWidth={1.5} /><circle cx={a.x} cy={a.y} r={3} fill={color} /><circle cx={b.x} cy={b.y} r={3} fill={color} /></g>
   }
 
+  const renderPineDrawingContent = (d: AqzDrawing) => {
+    void viewTick
+    const toPineXY = (t: number, p: number): { x: number; y: number } | null => {
+      const chart = chartRef.current
+      const price = priceRef.current
+      if (!chart || !price) return null
+      const rawX = chart.timeScale().timeToCoordinate(t as UTCTimestamp)
+      const x = rawX != null ? Number(rawX) : (t > (lastTimeRef.current ?? 0) ? Number(chart.timeScale().width) : 0)
+      const rawY = price.priceToCoordinate(p)
+      if (rawY == null) return null
+      return { x, y: Number(rawY) }
+    }
+    if (d.kind === 'line') {
+      const a = toPineXY(d.x1 ?? 0, d.y1 ?? 0)
+      const b = toPineXY(d.x2 ?? d.x1 ?? 0, d.y2 ?? d.y1 ?? 0)
+      if (!a || !b) return null
+      return <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={d.color} strokeWidth={d.width ?? 1} />
+    }
+    if (d.kind === 'box') {
+      const a = toPineXY(d.x1 ?? 0, d.y1 ?? 0)
+      const b = toPineXY(d.x2 ?? d.x1 ?? 0, d.y2 ?? d.y1 ?? 0)
+      if (!a || !b) return null
+      const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y)
+      return <rect x={x} y={y} width={Math.abs(b.x - a.x)} height={Math.abs(b.y - a.y)} fill={d.fill ?? `${d.color}18`} stroke={d.color} strokeWidth={1} />
+    }
+    if (d.kind === 'label') {
+      const a = toPineXY(d.time ?? 0, d.price ?? 0)
+      if (!a) return null
+      const anchor = d.anchor === 'right' ? 'end' : d.anchor === 'center' ? 'middle' : 'start'
+      const size = d.size === 'tiny' ? 8 : 10
+      return <text x={a.x} y={a.y} fill={d.textColor ?? '#fff'} fontSize={size} textAnchor={anchor} paintOrder="stroke" stroke="#0b0f18" strokeWidth={3}>{d.text}</text>
+    }
+    if (d.kind === 'arrow') {
+      const a = toPineXY(d.time ?? 0, d.price ?? 0)
+      if (!a) return null
+      const up = d.direction !== 'down'
+      const s = 5
+      const points = up
+        ? `${a.x},${a.y - s} ${a.x - s},${a.y + s} ${a.x + s},${a.y + s}`
+        : `${a.x},${a.y + s} ${a.x - s},${a.y - s} ${a.x + s},${a.y - s}`
+      return <g><polygon points={points} fill={d.color} /><text x={a.x + (up ? 8 : -8)} y={a.y + 3} fill={d.color} fontSize={9} textAnchor={up ? 'start' : 'end'}>{d.text}</text></g>
+    }
+    return null
+  }
+
   const last = displayCandles.at(-1)
   const shown = hover ?? last
   const change = shown ? shown.close - shown.open : 0
@@ -418,12 +472,21 @@ export function ChartPanel() {
           onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp}
         >
           {drawings.map((d) => renderShape(d, d.color))}
+          {pineDrawings.map((d, i) => <g key={`pine-${i}`}>{renderPineDrawingContent(d)}</g>)}
           {draft && tool !== 'cursor' && (() => {
             const a = conversions.current.toXY(conversions.current.toTime(draft.x), conversions.current.toPrice(draft.y))
             return a ? <line x1={a.x} y1={a.y} x2={draft.x} y2={draft.y} stroke="#f5a524" strokeDasharray="4 3" /> : null
           })()}
         </svg>
-        {!candles.length && <div className="chart-empty">{useStore.getState().loading ? 'Loading market data…' : 'No data for this instrument'}</div>}
+                  {aqxDashboard && (
+                    <div className="pine-dashboard">
+                      <span>Bias Source ({aqxDashboard.biasSource})</span>
+                      <b className={aqxDashboard.bias === 'BULLISH' ? 'up' : 'down'}>{aqxDashboard.bias}</b>
+                      <span>Status</span>
+                      <b className={aqxDashboard.aligned ? 'up' : 'down'}>{aqxDashboard.status}</b>
+                    </div>
+                  )}
+                  {!candles.length && <div className="chart-empty">{useStore.getState().loading ? 'Loading market data…' : 'No data for this instrument'}</div>}
       </div>
     </section>
   )

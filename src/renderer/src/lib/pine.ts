@@ -1,4 +1,6 @@
 import type { Candle } from '../../../shared/types'
+import { isAqzScript, runAqzPine, type AqzDashboard, type AqzDrawing } from './aqz'
+import { AQZ_PINE } from './aqz-example'
 
 export interface PinePlot {
   key: string
@@ -12,6 +14,8 @@ export interface PineResult {
   name: string
   overlay: boolean
   plots: PinePlot[]
+  drawings?: AqzDrawing[]
+  dashboard?: AqzDashboard
   error?: string
 }
 
@@ -190,7 +194,11 @@ function ema(values: (number | null)[], period: number): (number | null)[] {
   return out
 }
 
-export function runPine(code: string, bars: Candle[]): PineResult {
+export function runPine(code: string, bars: Candle[], timeframe = '1m'): PineResult {
+  if (isAqzScript(code)) {
+    const result = runAqzPine(code, bars, timeframe)
+    return { name: result.name, overlay: true, plots: [], drawings: result.drawings, dashboard: result.dashboard }
+  }
   const compiled = compile(code)
   if ('error' in compiled) return { name: 'Pine Indicator', overlay: true, plots: [], error: compiled.error }
   const close = bars.map((b) => b.close)
@@ -281,4 +289,5 @@ export const PINE_EXAMPLES = {
   'EMA Trend': `indicator("EMA Trend", overlay=true)\nfast = ta.ema(close, 21)\nslow = ta.ema(close, 55)\nplot(fast, color=color.cyan, title="EMA 21")\nplot(slow, color=color.orange, title="EMA 55")`,
   'RSI Oscillator': `indicator("RSI Pine", overlay=false)\nr = ta.rsi(close, 14)\nplot(r, color=color.purple, title="RSI 14")\nhline(70, title="Overbought", color=color.red)\nhline(30, title="Oversold", color=color.green)`,
   'Bollinger Bands': `indicator("BB Pine", overlay=true)\nbasis = ta.sma(close, 20)\ndev = ta.stdev(close, 20) * 2\nplot(basis + dev, color=color.blue, title="Upper")\nplot(basis, color=color.gray, title="Basis")\nplot(basis - dev, color=color.blue, title="Lower")`,
+  'AQZ MTF Fib Engine': AQZ_PINE,
 }

@@ -13,6 +13,7 @@ Built with Electron + React + TypeScript + TradingView Lightweight Charts.
 | Workflow | Market replay with play/pause/step/speed, price alerts with native desktop notifications, trade journal with P&L, command palette (`Ctrl/Cmd+K`), workspace export/import |
 | Toolkit (`Ctrl+T`) | Position-size & risk calculator, classic/Fibonacci pivot points, Fibonacci retracement calculator, watchlist scanner, EMA-crossover strategy tester, journal performance analytics, candle CSV and chart PNG export |
 | Pine Scripts | Save and edit your own Pine-v5-style indicators locally, check them for errors, toggle them on/off the chart, and include them in workspace backup |
+| SyntX (`Ctrl+Shift+X`) | 41 Weltrade synthetic indices through a read-only local MT5 bridge: live quotes, history, 13 index-family breakdown, symbol browser, watchlist and chart integration |
 | Options (`Ctrl+O`) | US equity and crypto option chains, IV/Greeks, put-call ratios, max pain, IV skew, 8 strategy payoff templates and an options activity scanner |
 | Markets | Crypto, stocks, ETFs, forex, indices, futures, commodities and spot metals (XAU/USD, XAG/USD), searched across every connected venue |
 | Privacy | Credentials optionally encrypted with the OS keychain; no server component; no order endpoints anywhere in the app |
@@ -99,7 +100,9 @@ The engine runs a **local Pine v5-style subset**, not TradingView's proprietary 
 - Functions: `ta.sma/ema/wma/rsi/atr/highest/lowest/crossover/crossunder/change/roc/stdev/vwap`, `math.*`, `color.*`, `input()`
 - Plain assignments (`x = ta.ema(close, 21)`), `and`/`or`/`not`, `na`, and typed declarations (`float x = ...`)
 
-Three working examples are preloaded. Use **Check script** to see plot counts or syntax errors before adding a script to the chart. `overlay=false` scripts get their own chart pane. Loops, `if` blocks, `request.*`, `strategy.*`, alerts and exchange-calls are not supported.
+Four working examples are preloaded: **EMA Trend**, **RSI Oscillator**, **Bollinger Bands** and **AQZ MTF Fib Engine**. Use **Check script** to see plot counts or syntax errors before adding a script to the chart. `overlay=false` scripts get their own chart pane. Loops, `if` blocks, `request.*`, `strategy.*`, alerts and exchange-calls are not supported by the plot-only engine.
+
+The **AQZ MTF Fib Engine** example is a dedicated drawing port of the AQZ multi-timeframe Fibonacci script. It supports the constructs that example uses: `request.security` higher-timeframe aggregation, `line.new`/`label.new`/`box.new`, drawing arrays, `barstate.islast` rendering, and the top-right bias/status dashboard. Load **AQZ MTF Fib Engine** from the example list, press **Check script**, then **Add to chart**. It draws the 46 Fibonacci levels, the 0.500–0.625 entry box, in-zone BUY/SELL arrows and the dashboard. Alerts are not wired to AXIOM's alert dialog.
 
 ## Options terminal
 
@@ -112,6 +115,22 @@ Press `Ctrl+O` (or the `$` button) to open the Options Terminal:
 - **Scanner** — filter by volume and call/put, sort by activity with volume/OI ratio, IV and delta; click a contract to load it into the strategy builder.
 
 Data is delayed and analysis-only. No order entry, exercise or execution exists in the app. Crypto premiums are BTC-quoted and payoff is normalized to price-relative units — treat the payoff numbers as indicative and confirm contract specs on the exchange.
+
+## SyntX synthetic indices
+
+Press `Ctrl+Shift+X` (or the `Boxes` button) to open the SyntX Terminal. It connects to the MetaTrader 5 terminal already running on the machine and reads the 41 Weltrade synthetic indices: live bid/ask/last, change, session open, symbol metadata and historical candles.
+
+**Setup (Windows)**
+1. Install Python 3.10+ if AXIOM cannot find one.
+2. `py -m pip install MetaTrader5`
+3. Open MetaTrader 5 and log in to a Weltrade account (demo is fine). SyntX is MT5-only.
+4. Leave MT5 running and connected. Return to AXIOM and press refresh in the SyntX Terminal.
+
+AXIOM never receives your MT5 login or password. It attaches to the local terminal you are already using, reads quotes/history only, and has no order, position or account-trade functions. If MT5 is not running, or the Python package is missing, the modal shows the exact fix instead of fake prices.
+
+Run `npm run verify:syntrix` to check MT5, the symbol list, a live quote and 120 one-minute candles. This is a real feed, not a simulation: prices come from the broker’s synthetic index engine.
+
+SyntX uses the MT5-native timeframe set: `1m`, `5m`, `15m`, `30m`, `1h`, `4h`, `1d`, `1w`, `1M`. Intervals MT5 does not serve (for example `10m` or `2m`) are intentionally not offered; the chart auto-fits the available history on every timeframe/symbol switch.
 
 ## Verification
 

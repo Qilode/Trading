@@ -273,6 +273,7 @@ function PineTab() {
   const deletePine = useStore((s) => s.deletePine)
   const togglePine = useStore((s) => s.togglePine)
   const candles = useStore((s) => s.candles)
+  const timeframe = useStore((s) => s.timeframe)
   const toast = useStore((s) => s.toast)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [name, setName] = useState('')
@@ -301,10 +302,12 @@ function PineTab() {
     setSelectedId(id)
   }
   const doCheck = () => {
-    const result = runPine(code, candles)
+    const result = runPine(code, candles, timeframe)
+    const draws = result.drawings?.length ?? 0
+    const dash = result.dashboard ? ` · ${result.dashboard.bias} / ${result.dashboard.status}` : ''
     setCheck(result.error
       ? `ERROR: ${result.error}`
-      : `OK · ${result.plots.length} plot(s) · ${result.plots.reduce((a, p) => a + p.data.length, 0)} points · ${result.overlay ? 'price pane' : 'own pane'}`)
+      : `OK · ${result.plots.length} plot(s) · ${draws} drawing(s)${dash} · ${result.overlay ? 'price pane' : 'own pane'}`)
   }
 
   return (
