@@ -383,10 +383,14 @@ export function ChartPanel() {
       const price = priceRef.current
       if (!chart || !price) return null
       const rawX = chart.timeScale().timeToCoordinate(t as UTCTimestamp)
-      const x = rawX != null ? Number(rawX) : (t > (lastTimeRef.current ?? 0) ? Number(chart.timeScale().width) : 0)
+      const rawXNum = rawX == null ? NaN : Number(rawX)
+      const x = Number.isFinite(rawXNum)
+        ? rawXNum
+        : (t > (lastTimeRef.current ?? 0) ? Number(chart.timeScale().width) : 0)
       const rawY = price.priceToCoordinate(p)
-      if (rawY == null) return null
-      return { x, y: Number(rawY) }
+      const y = rawY == null ? NaN : Number(rawY)
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return null
+      return { x, y }
     }
     if (d.kind === 'line') {
       const a = toPineXY(d.x1 ?? 0, d.y1 ?? 0)
